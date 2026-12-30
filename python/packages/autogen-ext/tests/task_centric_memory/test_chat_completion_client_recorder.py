@@ -68,3 +68,31 @@ async def test_replay() -> None:
 if __name__ == "__main__":
     asyncio.run(test_record())
     asyncio.run(test_replay())
+
+
+def test_record_finalize_allows_bare_filename(tmp_path, monkeypatch) -> None:
+    """A session filename without a parent directory is valid in the working directory."""
+    class SilentLogger:
+        def enter_function(self):
+            pass
+
+        def leave_function(self):
+            pass
+
+        def info(self, _message):
+            pass
+
+        def error(self, _message):
+            pass
+
+    monkeypatch.chdir(tmp_path)
+    recorder = object.__new__(ChatCompletionClientRecorder)
+    recorder.mode = "record"
+    recorder.session_file_path = "session.json"
+    recorder.records = []
+    recorder.logger = SilentLogger()
+
+    recorder.finalize()
+
+    assert (tmp_path / "session.json").read_text() == "[]"
+
